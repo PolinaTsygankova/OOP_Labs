@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace OOP_Lab6
 {
@@ -40,6 +41,9 @@ namespace OOP_Lab6
                 Console.WriteLine("4 – Продемонструвати поведінку");
                 Console.WriteLine("5 – Видалити об'єкт");
                 Console.WriteLine("6 – Продемонструвати static-методи");
+                Console.WriteLine("7 – Зберегти колекцію об'єктів у файлі");
+                Console.WriteLine("8 – Зчитати колекцію об'єктів з файлу");
+                Console.WriteLine("9 – Очистити колекцію об'єктів");
                 Console.WriteLine("0 – Вийти з програми");
                 Console.WriteLine("============================================");
                 Console.Write("Оберіть пункт меню: ");
@@ -54,6 +58,9 @@ namespace OOP_Lab6
                     case "4": DemonstrateBehavior(); break;
                     case "5": DeleteHouse(); Pause(); break;
                     case "6": DemonstrateStaticMethods(); Pause(); break;
+                    case "7": SaveCollectionMenu(); break;
+                    case "8": LoadCollectionMenu(); break;
+                    case "9": ClearCollectionMenu(); break;
                     case "0":
                         Console.WriteLine("\nЗавершення роботи програми. До побачення!");
                         return;
@@ -304,7 +311,6 @@ namespace OOP_Lab6
             var allHouses = _manager.GetAllHouses();
             var results = new List<SmartHouse>();
 
-            // Звичайний цикл для перевірки кожного будинку за двома критеріями одночасно (логічне "І")
             foreach (var house in allHouses)
             {
                 bool matchesFirst = CheckHouseCriterion(house, criteria1, value1);
@@ -337,33 +343,126 @@ namespace OOP_Lab6
             return Console.ReadLine()?.Trim() ?? "";
         }
 
-        // Простий і зрозумілий метод перевірки через звичайний switch
         static bool CheckHouseCriterion(SmartHouse house, int criteria, string value)
         {
             switch (criteria)
             {
-                case 1: // Власник
+                case 1:
                     return string.Equals(house.OwnersName?.Trim(), value, StringComparison.OrdinalIgnoreCase);
-                case 2: // Адреса
+                case 2:
                     return string.Equals(house.Adress?.Trim(), value, StringComparison.OrdinalIgnoreCase);
-                case 3: // Кімнати
+                case 3:
                     return int.TryParse(value, out int rooms) && house.Rooms == rooms;
-                case 4: // Режим
+                case 4:
                     return int.TryParse(value, out int modeVal) && (int)house.CurrentMode == modeVal;
-                case 5: // Температура
+                case 5:
                     if (double.TryParse(value.Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double t))
                         return Math.Abs(house.AverageTemperature - t) < 0.01;
                     return false;
-                case 6: // Напруга
+                case 6:
                     if (double.TryParse(value.Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double v))
                         return Math.Abs(house.AverageVoltage - v) < 0.01;
                     return false;
-                case 7: // Охорона
+                case 7:
                     bool wantSecured = value == "1" || value.Equals("Так", StringComparison.OrdinalIgnoreCase);
                     return house.IsSecured == wantSecured;
                 default:
                     return false;
             }
+        }
+
+        // --- МЕНЮ ДЛЯ РОБОТИ З ФАЙЛАМИ ТА ОЧИЩЕННЯМ ---
+
+        static void SaveCollectionMenu()
+        {
+            Console.Clear();
+            Console.WriteLine("=== ЗБЕРЕЖЕННЯ КОЛЕКЦІЇ ===");
+            Console.WriteLine("1 – Зберегти у файл *.csv");
+            Console.WriteLine("2 – Зберегти у файл *.json");
+            Console.Write("Ваш вибір: ");
+            string subOpt = Console.ReadLine()?.Trim();
+
+            Console.Write("Введіть назву файлу (наприклад, test.csv або test.json): ");
+            string path = Console.ReadLine()?.Trim();
+
+            if (!string.IsNullOrEmpty(path))
+            {
+                var allHouses = _manager.GetAllHouses();
+                if (subOpt == "1")
+                {
+                    SmartHouseManager.SaveToFileCSV(allHouses, path);
+                }
+                else if (subOpt == "2")
+                {
+                    SmartHouseManager.SaveToFileJson(allHouses, path);
+                }
+                else
+                {
+                    Console.WriteLine("Некоректний вибір формату!");
+                }
+            }
+            Pause();
+        }
+
+        static void LoadCollectionMenu()
+        {
+            Console.Clear();
+            Console.WriteLine("=== ЗЧИТУВАННЯ КОЛЕКЦІЇ ===");
+            Console.WriteLine("1 – Зчитати з файлу *.csv");
+            Console.WriteLine("2 – Зчитати з файлу *.json");
+            Console.Write("Ваш вибір: ");
+            string subOpt = Console.ReadLine()?.Trim();
+
+            Console.Write("Введіть назву файлу: ");
+            string path = Console.ReadLine()?.Trim();
+
+            if (!string.IsNullOrEmpty(path) && File.Exists(path))
+            {
+                int addedCount = 0;
+                if (subOpt == "1")
+                {
+                    List<SmartHouse> loaded = SmartHouseManager.ReadFromFileCSV(path);
+                    foreach (var h in loaded)
+                    {
+                        if (_manager.Count < maxCapacity)
+                        {
+                            _manager.AddHouse(h);
+                            addedCount++;
+                        }
+                    }
+                    Console.WriteLine($"\nУспішно десеріалізовано та додано об'єктів з CSV: {addedCount}");
+                }
+                else if (subOpt == "2")
+                {
+                    List<SmartHouse> loaded = SmartHouseManager.ReadFromFileJson(path);
+                    foreach (var h in loaded)
+                    {
+                        if (_manager.Count < maxCapacity)
+                        {
+                            _manager.AddHouse(h);
+                            addedCount++;
+                        }
+                    }
+                    Console.WriteLine($"\nУспішно десеріалізовано та додано об'єктів з JSON: {addedCount}");
+                }
+                else
+                {
+                    Console.WriteLine("Некоректний вибір формату!");
+                }
+            }
+            else
+            {
+                Console.WriteLine("Файл не знайдено або шлях порожній!");
+            }
+            Pause();
+        }
+
+        static void ClearCollectionMenu()
+        {
+            Console.Clear();
+            _manager.Clear();
+            Console.WriteLine("Колекцію успішно очищено! Лічильник об'єктів сброшено.");
+            Pause();
         }
 
         static void DemonstrateBehavior()

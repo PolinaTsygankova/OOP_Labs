@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json;
 
 namespace OOP_Lab6
 {
@@ -46,6 +48,15 @@ namespace OOP_Lab6
             return toRemove.Count;
         }
 
+        public void Clear()
+        {
+            foreach (var house in _houses)
+            {
+                SmartHouse.DecrementCounter();
+            }
+            _houses.Clear();
+        }
+
         public List<SmartHouse> GetAllHouses()
         {
             return new List<SmartHouse>(_houses);
@@ -60,6 +71,88 @@ namespace OOP_Lab6
         public List<SmartHouse> SearchHouses(Predicate<SmartHouse> criteria)
         {
             return _houses.FindAll(criteria);
+        }
+
+        // --- МЕТОДИ РОБОТИ З ФАЙЛАМИ ---
+        public static void SaveToFileCSV(List<SmartHouse> houses, string path)
+        {
+            try
+            {
+                List<string> lines = new List<string>
+                {
+                    "Adress;Rooms;OwnersName;CurrentMode;AverageTemperature;AverageVoltage;IsSecured;DateOfLastServiceCheck"
+                };
+
+                foreach (SmartHouse item in houses)
+                {
+                    lines.Add(item.ToString());
+                }
+                File.WriteAllLines(path, lines);
+                Console.WriteLine($"Успішно збережено у CSV файл: {Path.GetFullPath(path)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Помилка збереження CSV: {ex.Message}");
+            }
+        }
+
+        public static List<SmartHouse> ReadFromFileCSV(string path)
+        {
+            List<SmartHouse> houses = new List<SmartHouse>();
+            try
+            {
+                if (File.Exists(path))
+                {
+                    string[] lines = File.ReadAllLines(path);
+                    foreach (string item in lines)
+                    {
+                        if (item.Contains("Adress") || string.IsNullOrWhiteSpace(item)) continue;
+
+                        bool result = SmartHouse.TryParse(item, out SmartHouse house);
+                        if (result && house != null)
+                        {
+                            houses.Add(house);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Помилка читання CSV файлу: {ex.Message}");
+            }
+            return houses;
+        }
+
+        public static void SaveToFileJson(List<SmartHouse> houses, string path)
+        {
+            try
+            {
+                string jsonString = JsonConvert.SerializeObject(houses, Formatting.Indented);
+                File.WriteAllText(path, jsonString);
+                Console.WriteLine($"Успішно збережено у JSON файл: {Path.GetFullPath(path)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Помилка збереження JSON: {ex.Message}");
+            }
+        }
+
+        public static List<SmartHouse> ReadFromFileJson(string path)
+        {
+            List<SmartHouse> houses = null;
+            try
+            {
+                if (File.Exists(path))
+                {
+                    string text = File.ReadAllText(path);
+                    houses = JsonConvert.DeserializeObject<List<SmartHouse>>(text);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Помилка десеріалізації JSON: {ex.Message}");
+            }
+            return houses ?? new List<SmartHouse>();
         }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using Newtonsoft.Json;
 
 namespace OOP_Lab6
 {
@@ -84,6 +85,7 @@ namespace OOP_Lab6
             }
         }
 
+        [JsonProperty("Owner")]
         public string OwnersName
         {
             get { return _ownersName; }
@@ -97,6 +99,7 @@ namespace OOP_Lab6
 
         public HouseMode CurrentMode { get => _currentMode; set => _currentMode = value; }
 
+        [JsonProperty("Temperature")]
         public double AverageTemperature
         {
             get { return _averageTemperature; }
@@ -108,6 +111,7 @@ namespace OOP_Lab6
             }
         }
 
+        [JsonProperty("Voltage")]
         public double AverageVoltage
         {
             get { return _averageVoltage; }
@@ -139,6 +143,7 @@ namespace OOP_Lab6
             }
         }
 
+        [JsonIgnore] 
         public bool IsSecured { get => _isSecured; private set => _isSecured = value; }
 
         public DateTime DateOfLastServiceCheck { get => _dateOfLastServiceCheck; set => _dateOfLastServiceCheck = value; }
